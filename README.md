@@ -80,7 +80,7 @@ you can take care of the corresponding corrections.
 
 | Version | TYPO3       | PHP       | Support / Development                |
 |---------|-------------|-----------|--------------------------------------|
-| 5.x     | 14.x        | 8.2 - 8.5 | features, bugfixes, security updates |
+| 5.x     | 14.x        | 8.2 - 8.6 | features, bugfixes, security updates |
 | 4.x     | 13.x        | 8.2 - 8.5 | bugfixes, security updates           |
 | 3.x     | 12.x        | 8.1 - 8.4 | bugfixes, security updates           |
 | 2.x     | 10.x - 11.x | 7.4 - 8.0 | no support anymore                   |
