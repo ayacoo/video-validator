@@ -1,7 +1,7 @@
 {
 	"name": "ayacoo/video-validator",
 	"type": "typo3-cms-extension",
-	"version": "5.0.0",
+	"version": "5.0.1",
 	"description": "VideoValidator - Checks online videos in TYPO3 for availability",
 	"homepage": "https://www.ayacoo.de",
 	"authors": [
@@ -18,7 +18,7 @@
 		"GPL-2.0-or-later"
 	],
 	"require": {
-		"php": ">=8.2 < 8.6",
+		"php": ">=8.2 < 8.7",
 		"typo3/cms-core": "^14.3"
 	},
 	"require-dev": {
