@@ -9,10 +9,10 @@ $EM_CONF[$_EXTKEY] = [
     'state' => 'stable',
     'createDirs' => '',
     'clearCacheOnLoad' => 0,
-    'version' => '4.1.3',
+    'version' => '4.1.4',
     'constraints' => [
         'depends' => [
-            'php' => '8.2.0-8.5.99',
+            'php' => '8.2.0-8.6.99',
             'typo3' => '13.0.0-13.4.99',
         ],
         'conflicts' => [
