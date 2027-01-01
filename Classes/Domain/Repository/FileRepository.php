@@ -66,7 +66,7 @@ class FileRepository
 
         // Fallback: If all videos have already been checked once,
         // the videos that were last checked at least 7 days ago will be retrieved.
-        if (count($videos) > 0 && $validationDate === 0) {
+        if ($videos === [] && $validationDate === 0) {
             $validationDate = time() - (86400 * 7);
             return $this->getVideosByExtension($validatorDemand, $validationDate);
         }
