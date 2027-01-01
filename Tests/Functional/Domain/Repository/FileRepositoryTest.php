@@ -130,6 +130,19 @@ final class FileRepositoryTest extends FunctionalTestCase
         self::assertSame([], $this->subject->getVideosForReport($validatorDemand, VideoService::STATUS_SUCCESS));
     }
 
+    #[Test]
+    public function resetValidationStateIgnoresCaseOfExtension(): void
+    {
+        $this->insertVideo(1, 5);
+
+        $this->subject->resetValidationState('YouTube');
+
+        $validationDate = $this->getConnectionPool()->getConnectionForTable('sys_file')
+            ->select(['validation_date'], 'sys_file', ['uid' => 1])
+            ->fetchOne();
+        self::assertSame(0, (int)$validationDate);
+    }
+
     private function insertVideo(int $uid, int $validationDate): void
     {
         $this->getConnectionPool()->getConnectionForTable('sys_file')->insert('sys_file', [
