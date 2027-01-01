@@ -119,25 +119,27 @@ class VideoOverviewController
 
     /**
      * Returns per-storage path restrictions for the current BE user.
-     * Admins get an empty array (= no restriction).
+     * Admins get null (= no restriction).
      * Regular users get a map of storageUid => mount paths; path "/" means full storage access.
+     * An empty map means that the user has no access to any storage.
      *
-     * @return array<int, string[]>
+     * @return array<int, string[]>|null
      */
-    private function resolveStorageRestrictions(): array
+    private function resolveStorageRestrictions(): ?array
     {
         $backendUser = $GLOBALS['BE_USER'] ?? null;
-        if ($backendUser === null || $backendUser->isAdmin()) {
+        if ($backendUser === null) {
             return [];
+        }
+        if ($backendUser->isAdmin()) {
+            return null;
         }
 
         $restrictions = [];
         foreach ($backendUser->getFileStorages() as $storage) {
-            $paths = [];
-            foreach ($storage->getFileMounts() as $mount) {
-                $paths[] = (string)($mount['path'] ?? '/');
-            }
-            $restrictions[$storage->getUid()] = $paths ?: ['/'];
+            // The keys are the canonical folder identifiers. They stay empty if no file mount could be
+            // resolved (e.g. missing folder), which must not grant access to the whole storage.
+            $restrictions[$storage->getUid()] = array_map('strval', array_keys($storage->getFileMounts()));
         }
 
         return $restrictions;

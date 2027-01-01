@@ -41,6 +41,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -66,7 +70,7 @@ class FileRepository
 
         // Fallback: If all videos have already been checked once,
         // the videos that were last checked at least 7 days ago will be retrieved.
-        if (count($videos) > 0 && $validationDate === 0) {
+        if ($videos === [] && $validationDate === 0) {
             $validationDate = time() - (86400 * 7);
             return $this->getVideosByExtension($validatorDemand, $validationDate);
         }
@@ -97,6 +101,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -123,7 +131,7 @@ class FileRepository
             ->where(
                 $queryBuilder->expr()->eq(
                     'extension',
-                    $queryBuilder->createNamedParameter($extension, Connection::PARAM_STR)
+                    $queryBuilder->createNamedParameter(strtolower($extension), Connection::PARAM_STR)
                 ),
             );
         $queryBuilder->set('validation_date', 0);
@@ -137,7 +145,8 @@ class FileRepository
      *
      * @param string[] $extensions lowercase sys_file.extension values to include
      * @param string $search case-insensitive title substring
-     * @param array<int, string[]> $storageRestrictions storageUid => mount paths; empty = no restriction (admin)
+     * @param array<int, string[]>|null $storageRestrictions storageUid => mount paths; empty = no access,
+     *                                                       null = no restriction (admin)
      * @return array<int, array<string, mixed>>
      * @throws Exception
      */
@@ -145,7 +154,7 @@ class FileRepository
         array $extensions,
         string $search,
         int $statusFilter = -1,
-        array $storageRestrictions = []
+        ?array $storageRestrictions = null
     ): array {
         $queryBuilder = $this->getQueryBuilder(self::SYS_FILE_TABLE);
 
@@ -210,7 +219,8 @@ class FileRepository
 
     /**
      * @param string[] $extensions
-     * @param array<int, string[]> $storageRestrictions storageUid => mount paths; empty = no restriction
+     * @param array<int, string[]>|null $storageRestrictions storageUid => mount paths; empty = no access,
+     *                                                       null = no restriction
      * @return array<int, \TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression|string>
      */
     protected function buildModuleConstraints(
@@ -218,7 +228,7 @@ class FileRepository
         array $extensions,
         string $search,
         int $statusFilter = -1,
-        array $storageRestrictions = [],
+        ?array $storageRestrictions = null,
     ): array {
         $constraints = [];
 
@@ -250,7 +260,7 @@ class FileRepository
             );
         }
 
-        if ($storageRestrictions !== []) {
+        if ($storageRestrictions !== null) {
             $constraints[] = $this->buildStorageConstraint($queryBuilder, $storageRestrictions);
         }
 
@@ -275,8 +285,12 @@ class FileRepository
                 $queryBuilder->createNamedParameter($storageUid, Connection::PARAM_INT)
             );
 
-            $hasRootMount = in_array('/', $paths, true);
-            if ($hasRootMount || $paths === []) {
+            if ($paths === []) {
+                // No file mount, no access
+                continue;
+            }
+
+            if (in_array('/', $paths, true)) {
                 // Full storage access — no path restriction needed
                 $storageConstraints[] = $storageEq;
                 continue;
@@ -294,6 +308,11 @@ class FileRepository
                 $storageEq,
                 $queryBuilder->expr()->or(...$pathConstraints)
             );
+        }
+
+        if ($storageConstraints === []) {
+            // No accessible storage: an empty OR would be dropped and grant access to all files
+            return $queryBuilder->expr()->and('1 = 0');
         }
 
         return $queryBuilder->expr()->or(...$storageConstraints);
@@ -353,13 +372,13 @@ class FileRepository
             // referenced tablename to check whether the target record is active.
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
+                ->distinct()
                 ->from(self::SYS_FILE_TABLE)
                 ->join(
                     self::SYS_FILE_TABLE,
                     self::SYS_FILE_REFERENCE_TABLE,
                     'sr',
-                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.table_local = "' .
-                    self::SYS_FILE_TABLE . '" AND sr.deleted=0 AND sr.hidden=0)'
+                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.deleted=0 AND sr.hidden=0)'
                 )
                 ->join(
                     'sr',
@@ -367,8 +386,7 @@ class FileRepository
                     'p',
                     '(p.uid = sr.pid AND p.deleted=0 AND p.hidden=0 AND p.uid IN (' .
                     implode(',', $pidList) . '))'
-                )
-                ->groupBy(self::SYS_FILE_TABLE . '.uid');
+                );
         } else {
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
