@@ -10,6 +10,7 @@ use Ayacoo\VideoValidator\Event\ModifyValidatorEvent;
 use Ayacoo\VideoValidator\Event\ModifyVideoValidateEvent;
 use Ayacoo\VideoValidator\Service\Validator\AbstractVideoValidatorInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
@@ -135,7 +136,7 @@ class VideoService
                 $file = $this->resourceFactory->getFileObject($video['uid']);
                 $mediaId = $validator->getOnlineMediaId($file) ?? '';
 
-                $title = $file->getProperty('title') ?? '';
+                $title = $this->removeControlCharacters((string)$file->getProperty('title'));
                 $message = $validatorDemand->getExtension() . ' Video ' . $title;
                 if ($mediaId === '') {
                     $this->io->warning(
@@ -176,9 +177,9 @@ class VideoService
                     [],
                     [
                         ['File UID: ' . $video['uid']],
-                        ['Title: ' . $file->getProperty('title') ?? 'No title'],
-                        ['Identifier: ' . $file->getIdentifier()],
-                        ['URL: ' . $validator->buildUrl($mediaId)],
+                        ['Title: ' . $this->escapeForConsole($title !== '' ? $title : 'No title')],
+                        ['Identifier: ' . $this->escapeForConsole($file->getIdentifier())],
+                        ['URL: ' . $this->escapeForConsole($validator->buildUrl($mediaId))],
                     ]
                 );
 
@@ -192,6 +193,20 @@ class VideoService
             }
             $this->io->progressFinish();
         }
+    }
+
+    /**
+     * Editors and video platforms control these values. Unescaped console tags could hide output or, with an
+     * unknown style, abort the whole validation run.
+     */
+    private function escapeForConsole(string $value): string
+    {
+        return OutputFormatter::escape($this->removeControlCharacters($value));
+    }
+
+    private function removeControlCharacters(string $value): string
+    {
+        return (string)preg_replace('/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', '', $value);
     }
 
     /**
