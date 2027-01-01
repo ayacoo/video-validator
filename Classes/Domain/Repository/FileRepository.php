@@ -277,8 +277,12 @@ class FileRepository
                 $queryBuilder->createNamedParameter($storageUid, Connection::PARAM_INT)
             );
 
-            $hasRootMount = in_array('/', $paths, true);
-            if ($hasRootMount || $paths === []) {
+            if ($paths === []) {
+                // No file mount, no access
+                continue;
+            }
+
+            if (in_array('/', $paths, true)) {
                 // Full storage access — no path restriction needed
                 $storageConstraints[] = $storageEq;
                 continue;

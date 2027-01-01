@@ -27,6 +27,24 @@ final class VideoOverviewControllerTest extends AbstractBackendControllerTestCas
         self::assertStringNotContainsString('Forbidden video', $content);
     }
 
+    #[Test]
+    public function userSeesOnlyVideosWithinFileMount(): void
+    {
+        $content = $this->renderModuleForUser(self::USER_MOUNTED);
+
+        self::assertStringContainsString('Allowed video', $content);
+        self::assertStringNotContainsString('Forbidden video', $content);
+    }
+
+    #[Test]
+    public function userWithUnresolvableFileMountSeesNoVideos(): void
+    {
+        $content = $this->renderModuleForUser(self::USER_WITH_BROKEN_MOUNT);
+
+        self::assertStringNotContainsString('Allowed video', $content);
+        self::assertStringNotContainsString('Forbidden video', $content);
+    }
+
     private function renderModuleForUser(int $userUid): string
     {
         $request = $this->createBackendRequest($userUid);

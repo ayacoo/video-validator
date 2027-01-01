@@ -137,11 +137,9 @@ class VideoOverviewController
 
         $restrictions = [];
         foreach ($backendUser->getFileStorages() as $storage) {
-            $paths = [];
-            foreach ($storage->getFileMounts() as $mount) {
-                $paths[] = (string)($mount['path'] ?? '/');
-            }
-            $restrictions[$storage->getUid()] = $paths ?: ['/'];
+            // The keys are the canonical folder identifiers. They stay empty if no file mount could be
+            // resolved (e.g. missing folder), which must not grant access to the whole storage.
+            $restrictions[$storage->getUid()] = array_map('strval', array_keys($storage->getFileMounts()));
         }
 
         return $restrictions;
