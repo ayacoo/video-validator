@@ -137,7 +137,8 @@ class FileRepository
      *
      * @param string[] $extensions lowercase sys_file.extension values to include
      * @param string $search case-insensitive title substring
-     * @param array<int, string[]> $storageRestrictions storageUid => mount paths; empty = no restriction (admin)
+     * @param array<int, string[]>|null $storageRestrictions storageUid => mount paths; empty = no access,
+     *                                                       null = no restriction (admin)
      * @return array<int, array<string, mixed>>
      * @throws Exception
      */
@@ -145,7 +146,7 @@ class FileRepository
         array $extensions,
         string $search,
         int $statusFilter = -1,
-        array $storageRestrictions = []
+        ?array $storageRestrictions = null
     ): array {
         $queryBuilder = $this->getQueryBuilder(self::SYS_FILE_TABLE);
 
@@ -210,7 +211,8 @@ class FileRepository
 
     /**
      * @param string[] $extensions
-     * @param array<int, string[]> $storageRestrictions storageUid => mount paths; empty = no restriction
+     * @param array<int, string[]>|null $storageRestrictions storageUid => mount paths; empty = no access,
+     *                                                       null = no restriction
      * @return array<int, \TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression|string>
      */
     protected function buildModuleConstraints(
@@ -218,7 +220,7 @@ class FileRepository
         array $extensions,
         string $search,
         int $statusFilter = -1,
-        array $storageRestrictions = [],
+        ?array $storageRestrictions = null,
     ): array {
         $constraints = [];
 
@@ -250,7 +252,7 @@ class FileRepository
             );
         }
 
-        if ($storageRestrictions !== []) {
+        if ($storageRestrictions !== null) {
             $constraints[] = $this->buildStorageConstraint($queryBuilder, $storageRestrictions);
         }
 
@@ -294,6 +296,11 @@ class FileRepository
                 $storageEq,
                 $queryBuilder->expr()->or(...$pathConstraints)
             );
+        }
+
+        if ($storageConstraints === []) {
+            // No accessible storage: an empty OR would be dropped and grant access to all files
+            return $queryBuilder->expr()->and('1 = 0');
         }
 
         return $queryBuilder->expr()->or(...$storageConstraints);
