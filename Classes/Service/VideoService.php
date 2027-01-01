@@ -166,7 +166,9 @@ class VideoService
         $extension = strtolower($validatorDemand->getExtension());
         $validator = match ($extension) {
             'youtube' => GeneralUtility::makeInstance(YoutubeValidator::class, $extension),
-            'vimeo' => GeneralUtility::makeInstance(VimeoValidator::class, $extension)
+            'vimeo' => GeneralUtility::makeInstance(VimeoValidator::class, $extension),
+            // Custom validators are set via ModifyValidatorEvent
+            default => null,
         };
 
         $modifyValidatorEvent = $this->eventDispatcher->dispatch(
