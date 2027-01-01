@@ -12,6 +12,7 @@ use Ayacoo\VideoValidator\Service\Validator\AbstractVideoValidatorInterface;
 use Ayacoo\VideoValidator\Service\Validator\VimeoValidator;
 use Ayacoo\VideoValidator\Service\Validator\YoutubeValidator;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -81,7 +82,7 @@ class VideoService
                 $file = $this->resourceFactory->getFileObject($video['uid']);
                 $mediaId = $validator->getOnlineMediaId($file);
 
-                $title = $file->getProperty('title') ?? '';
+                $title = $this->removeControlCharacters((string)$file->getProperty('title'));
                 $message = $validatorDemand->getExtension() . ' Video ' . $title;
                 if (empty($mediaId)) {
                     $this->io->warning(
@@ -121,9 +122,9 @@ class VideoService
                     [],
                     [
                         ['File UID: ' . $video['uid']],
-                        ['Title: ' . $file->getProperty('title') ?? 'No title'],
-                        ['Identifier: ' . $file->getIdentifier()],
-                        ['URL: ' . $validator->buildUrl($mediaId)]
+                        ['Title: ' . $this->escapeForConsole($title !== '' ? $title : 'No title')],
+                        ['Identifier: ' . $this->escapeForConsole($file->getIdentifier())],
+                        ['URL: ' . $this->escapeForConsole($validator->buildUrl($mediaId))],
                     ]
                 );
 
@@ -140,6 +141,20 @@ class VideoService
     }
 
     /**
+     * Editors and video platforms control these values. Unescaped console tags could hide output or, with an
+     * unknown style, abort the whole validation run.
+     */
+    private function escapeForConsole(string $value): string
+    {
+        return OutputFormatter::escape($this->removeControlCharacters($value));
+    }
+
+    private function removeControlCharacters(string $value): string
+    {
+        return (string)preg_replace('/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', '', $value);
+    }
+
+    /**
      * There is direct support for the core media extensions YouTube and Vimeo. Other media extensions can be overwritten
      * via event. More about this in the README.md
      *
@@ -151,7 +166,9 @@ class VideoService
         $extension = strtolower($validatorDemand->getExtension());
         $validator = match ($extension) {
             'youtube' => GeneralUtility::makeInstance(YoutubeValidator::class, $extension),
-            'vimeo' => GeneralUtility::makeInstance(VimeoValidator::class, $extension)
+            'vimeo' => GeneralUtility::makeInstance(VimeoValidator::class, $extension),
+            // Custom validators are set via ModifyValidatorEvent
+            default => null,
         };
 
         $modifyValidatorEvent = $this->eventDispatcher->dispatch(
