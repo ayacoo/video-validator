@@ -129,7 +129,7 @@ class FileRepository
             ->where(
                 $queryBuilder->expr()->eq(
                     'extension',
-                    $queryBuilder->createNamedParameter($extension, Connection::PARAM_STR)
+                    $queryBuilder->createNamedParameter(strtolower($extension), Connection::PARAM_STR)
                 ),
             );
         $queryBuilder->set('validation_date', 0);
