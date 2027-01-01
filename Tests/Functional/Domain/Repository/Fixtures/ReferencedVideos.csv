@@ -1,0 +1,19 @@
+"pages"
+,"uid","pid","title","hidden"
+,1,0,"Root",0
+,2,1,"Visible page",0
+,3,1,"Hidden page",1
+"tt_content"
+,"uid","pid","header"
+,1,2,"Visible page content"
+,2,3,"Hidden page content"
+"sys_file"
+,"uid","identifier","missing","extension","validation_date","validation_status"
+,1,"/referenced.youtube",0,"youtube",1,200
+,2,"/unreferenced.youtube",0,"youtube",1,200
+,3,"/hidden.youtube",0,"youtube",1,200
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname"
+,1,2,1,1,"tt_content","assets"
+,2,3,3,2,"tt_content","assets"
+,3,2,1,1,"tt_content","assets"
