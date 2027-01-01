@@ -40,6 +40,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -84,6 +88,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -170,20 +178,20 @@ class FileRepository
             // the target record is active.
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
+                ->distinct()
                 ->from(self::SYS_FILE_TABLE)
                 ->join(
                     self::SYS_FILE_TABLE,
                     self::SYS_FILE_REFERENCE_TABLE,
                     'sr',
-                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.table_local = "' . self::SYS_FILE_TABLE . '" AND sr.deleted=0 AND sr.hidden=0)'
+                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.deleted=0 AND sr.hidden=0)'
                 )
                 ->join(
                     'sr',
                     self::PAGES_TABLE,
                     'p',
                     '(p.uid = sr.pid AND p.deleted=0 AND p.hidden=0 AND p.uid IN (' . implode(',', $pidList) . '))'
-                )
-                ->groupBy(self::SYS_FILE_TABLE . '.uid');
+                );
         } else {
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
