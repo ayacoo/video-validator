@@ -7,6 +7,7 @@ namespace Ayacoo\VideoValidator\Tests\Functional\Controller\Backend;
 use Ayacoo\VideoValidator\Controller\Backend\VideoRefreshAjaxController;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Backend\Routing\Router;
 
 final class VideoRefreshAjaxControllerTest extends AbstractBackendControllerTestCase
 {
@@ -22,6 +23,15 @@ final class VideoRefreshAjaxControllerTest extends AbstractBackendControllerTest
     {
         self::assertSame(403, $this->refreshAsUser(self::USER_MOUNTED, 2)->getStatusCode());
         self::assertSame(0, $this->getValidationDate(2));
+    }
+
+    #[Test]
+    public function routeInheritsAccessFromModule(): void
+    {
+        $route = $this->get(Router::class)->getRoute('ajax_videovalidator_refresh');
+
+        self::assertNotNull($route);
+        self::assertSame('file_videovalidator', $route->getOption('inheritAccessFromModule'));
     }
 
     private function refreshAsUser(int $userUid, int $fileUid): ResponseInterface

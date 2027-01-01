@@ -7,5 +7,6 @@ return [
         'path' => '/videovalidator/refresh',
         'target' => VideoRefreshAjaxController::class . '::refresh',
         'access' => 'user',
+        'inheritAccessFromModule' => 'file_videovalidator',
     ],
 ];
