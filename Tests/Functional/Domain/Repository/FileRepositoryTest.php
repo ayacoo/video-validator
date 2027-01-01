@@ -96,6 +96,40 @@ final class FileRepositoryTest extends FunctionalTestCase
         self::assertSame([1], $this->findVideoUids());
     }
 
+    #[Test]
+    public function referencedOnlyReturnsVideosReferencedOnVisiblePages(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferencedVideos.csv');
+
+        $validatorDemand = new ValidatorDemand();
+        $validatorDemand->setExtension('youtube');
+        $validatorDemand->setReferencedOnly(true);
+        $validatorDemand->setReferenceRoot(1);
+        // The fixture uses a fixed validation date in the past
+        $validatorDemand->setDays(36500);
+
+        $rows = $this->subject->getVideosByExtension($validatorDemand, time());
+        self::assertSame([1], array_column($rows, 'uid'));
+        self::assertTrue($rows[0]['_hasAnyValidReference']);
+
+        $rows = $this->subject->getVideosForReport($validatorDemand, VideoService::STATUS_SUCCESS);
+        self::assertSame([1], array_column($rows, 'uid'));
+    }
+
+    #[Test]
+    public function referencedOnlyReturnsNoVideosForRootWithoutSubpages(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferencedVideos.csv');
+
+        $validatorDemand = new ValidatorDemand();
+        $validatorDemand->setExtension('youtube');
+        $validatorDemand->setReferencedOnly(true);
+        $validatorDemand->setReferenceRoot(2);
+
+        self::assertSame([], $this->subject->getVideosByExtension($validatorDemand, time()));
+        self::assertSame([], $this->subject->getVideosForReport($validatorDemand, VideoService::STATUS_SUCCESS));
+    }
+
     private function insertVideo(int $uid, int $validationDate): void
     {
         $this->getConnectionPool()->getConnectionForTable('sys_file')->insert('sys_file', [
