@@ -39,6 +39,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -64,7 +68,7 @@ class FileRepository
 
         // Fallback: If all videos have already been checked once,
         // the videos that were last checked at least 7 days ago will be retrieved.
-        if (count($videos) > 0 && $validationDate === 0) {
+        if ($videos === [] && $validationDate === 0) {
             $validationDate = time() - (86400 * 7);
             return $this->getVideosByExtension($validatorDemand, $validationDate);
         }
@@ -95,6 +99,10 @@ class FileRepository
         $videos = [];
         if ($referencedOnly) {
             $pidList = $this->getPidList($validatorDemand->getReferenceRoot());
+            if ($pidList === []) {
+                // No pages, no references
+                return [];
+            }
         }
         $pidListChunks = array_chunk($pidList, $this->maxBindParameters, true);
 
@@ -121,7 +129,7 @@ class FileRepository
             ->where(
                 $queryBuilder->expr()->eq(
                     'extension',
-                    $queryBuilder->createNamedParameter($extension, Connection::PARAM_STR)
+                    $queryBuilder->createNamedParameter(strtolower($extension), Connection::PARAM_STR)
                 ),
             );
         $queryBuilder->set('validation_date', 0);
@@ -183,13 +191,13 @@ class FileRepository
             // referenced tablename to check whether the target record is active.
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
+                ->distinct()
                 ->from(self::SYS_FILE_TABLE)
                 ->join(
                     self::SYS_FILE_TABLE,
                     self::SYS_FILE_REFERENCE_TABLE,
                     'sr',
-                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.table_local = "' .
-                    self::SYS_FILE_TABLE . '" AND sr.deleted=0 AND sr.hidden=0)'
+                    '(sr.uid_local = ' . self::SYS_FILE_TABLE . '.uid AND sr.deleted=0 AND sr.hidden=0)'
                 )
                 ->join(
                     'sr',
@@ -197,8 +205,7 @@ class FileRepository
                     'p',
                     '(p.uid = sr.pid AND p.deleted=0 AND p.hidden=0 AND p.uid IN (' .
                     implode(',', $pidList) . '))'
-                )
-                ->groupBy(self::SYS_FILE_TABLE . '.uid');
+                );
         } else {
             $statement = $queryBuilder
                 ->select(self::SYS_FILE_TABLE . '.*')
