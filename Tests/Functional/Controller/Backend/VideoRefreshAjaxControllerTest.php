@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Ayacoo\VideoValidator\Tests\Functional\Controller\Backend;
 
 use Ayacoo\VideoValidator\Controller\Backend\VideoRefreshAjaxController;
+use Ayacoo\VideoValidator\Event\ModifyValidatorEvent;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Backend\Routing\Router;
+use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 
 final class VideoRefreshAjaxControllerTest extends AbstractBackendControllerTestCase
 {
@@ -32,6 +35,22 @@ final class VideoRefreshAjaxControllerTest extends AbstractBackendControllerTest
 
         self::assertNotNull($route);
         self::assertSame('file_videovalidator', $route->getOption('inheritAccessFromModule'));
+    }
+
+    #[Test]
+    public function exceptionDetailsAreNotExposed(): void
+    {
+        /** @var Container $container */
+        $container = $this->getContainer();
+        $container->set('failing-listener', static function (ModifyValidatorEvent $event): void {
+            throw new \RuntimeException('SQL error near secret_table', 1798800000);
+        });
+        $this->get(ListenerProvider::class)->addListener(ModifyValidatorEvent::class, 'failing-listener');
+
+        $response = $this->refreshAsUser(self::USER_ADMIN, 1);
+
+        self::assertSame(500, $response->getStatusCode());
+        self::assertStringNotContainsString('secret_table', (string)$response->getBody());
     }
 
     private function refreshAsUser(int $userUid, int $fileUid): ResponseInterface

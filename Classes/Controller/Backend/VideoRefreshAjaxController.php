@@ -7,6 +7,7 @@ namespace Ayacoo\VideoValidator\Controller\Backend;
 use Ayacoo\VideoValidator\Service\VideoService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -20,6 +21,7 @@ class VideoRefreshAjaxController
     public function __construct(
         private readonly VideoService $videoService,
         private readonly ResourceFactory $resourceFactory,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -55,7 +57,12 @@ class VideoRefreshAjaxController
         try {
             $status = $this->videoService->validateFile($fileUid);
         } catch (\Throwable $e) {
-            return new JsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+            // Details may contain internals like SQL or paths and belong into the log only
+            $this->logger->error(
+                'Video validation of file {fileUid} failed',
+                ['fileUid' => $fileUid, 'exception' => $e]
+            );
+            return new JsonResponse(['success' => false, 'message' => 'Video validation failed'], 500);
         }
 
         return new JsonResponse(['success' => true, 'status' => $status]);
